@@ -189,7 +189,10 @@ color:#aaa;
 
 const params = new URLSearchParams(location.search);
 const id = params.get("id") || "2RUb0Ci91";
-const host = (params.get("host") || "videy").toLowerCase(); // videy | quax | aceimg
+
+// Hosting ditentukan otomatis berdasarkan ID di database video.
+// Parameter ?host= tetap didukung sebagai cadangan untuk ID yang belum terdaftar.
+const requestedHost = (params.get("host") || "videy").toLowerCase();
 
 const video = document.getElementById("video");
 const mainChannel = document.getElementById("mainChannel");
@@ -207,9 +210,8 @@ function getVideoUrl(videoId, videoHost){
   }
 }
 
-/* ===================== SET VIDEO (dari parameter, bukan list) ===================== */
-video.src = getVideoUrl(id, host);
-
+/* ===================== SET VIDEO ===================== */
+// Sumber hosting akan dicari dari database berdasarkan ID.
 /* ===================== CHANNEL INFO ===================== */
 mainChannel.innerHTML = `
 <div class="channel-left">
@@ -273,7 +275,15 @@ const videos = [
 
   /* VIDEY */
   {id:"6Ep9Zpos1",host:"videy",thumb:"https://cdn.aceimg.com/f129a271f.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"}
+
 ];
+
+// Hosting otomatis berdasarkan ID yang terdaftar.
+// ID Qu.ax memakai host quax; ID Aceimg memakai host aceimg;
+// ID lainnya yang terdaftar sebagai videy memakai Videy.
+const selectedVideo = videos.find(v => v.id === id);
+const resolvedHost = selectedVideo ? selectedVideo.host : requestedHost;
+video.src = getVideoUrl(id, resolvedHost);
 
 /* ===================== RENDER RECOMMEND ===================== */
 let visible = 6;
@@ -295,11 +305,8 @@ function render(){
     `;
 
     div.onclick = () => {
-      let url = "?id=" + encodeURIComponent(v.id);
-      if(v.host && v.host !== "videy"){
-        url += "&host=" + encodeURIComponent(v.host);
-      }
-      location.search = url;
+      // Semua rekomendasi menggunakan format URL seragam: ?id=...
+      location.search = "?id=" + encodeURIComponent(v.id);
     };
 
     list.appendChild(div);
